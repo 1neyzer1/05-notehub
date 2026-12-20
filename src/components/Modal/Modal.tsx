@@ -11,9 +11,12 @@ interface ModalProps {
 
 export default function Modal({ children, onClose, label }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
+    if (!previousFocusRef.current) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const modal = modalRef.current;
@@ -47,7 +50,9 @@ export default function Modal({ children, onClose, label }: ModalProps) {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      queueMicrotask(() => {
+        if (!modal?.isConnected) previousFocusRef.current?.focus();
+      });
     };
   }, [onClose]);
 
